@@ -1,0 +1,41 @@
+# Provided dataset (too large for GitHub; graders already have it)
+data/*
+!data/README.md
+
+# Course materials
+final_project.pdf
+
+# Generated artifacts
+outputs/*
+!outputs/.gitkeep
+checkpoints/
+models/
+*.pt
+*.bin
+*.safetensors
+*.npy
+*.faiss
+*.pkl
+
+# Secrets
+.env
+*.key
+
+# Python / notebooks
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+*.icloud
+.vscode/
+.idea/
+
+# Report template / LaTeX sources (report is submitted on LMS)
+Association_for_Computing_Machinery__ACM____Small_Standard_Format_Template/
+report/
