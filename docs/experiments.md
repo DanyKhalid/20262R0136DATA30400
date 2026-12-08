@@ -10,8 +10,8 @@ Local Recall@10 is measured on `train_gold.json` (the gold item is known). The K
 | 2 | BM25, tuned | k1=5.0, b=1.0, title x4, store x2, log query TF | **0.5368** (all 20k) | 0.8534 | **0.55574** |
 | 3 | Dense, e5-base-v2 (zero-shot) | mean of 5 per-review embeddings, doc 256 tok, review 128 tok | 0.4348 | 0.7986 | 0.45885 |
 | 4 | Hybrid BM25 + dense (weighted RRF) | k=60, BM25 weight 0.7 (tuned on train) | **0.5705** | 0.8616 | **0.59160** |
-| 5 | Dense, e5-base-v2 **fine-tuned** | InfoNCE + hard negatives, trained on train[0:16000], 2 epochs | 0.6042 (held-out train[16000:]) | 0.9190 | _pending_ |
-| 6 | **LambdaMART reranker** (final) | candidates: top-50 union of runs 1, 3, 5; 21 features | **0.6580** (val train[19000:]) | – | _pending_ |
+| 5 | Dense, e5-base-v2 **fine-tuned** | InfoNCE + hard negatives, trained on train[0:16000], 2 epochs | 0.6042 (held-out train[16000:]) | 0.9190 | 0.62886 |
+| 6 | **LambdaMART reranker** (final) | candidates: top-50 union of runs 1, 3, 5; 21 features | **0.6580** (val train[19000:]) | – | **0.70198** |
 
 Same 1,000 validation instances (train[19000:20000]), Recall@10: BM25 0.5070 · zero-shot dense 0.4290 · fine-tuned dense 0.5920 · **LTR 0.6580**.
 
@@ -68,5 +68,6 @@ Amazon datasets appear in E5's paper only as MTEB *evaluation* tasks, not as tra
 - **Fine-tuned dense on held-out train[16000:]:** R@10 0.6042, R@100 0.9190. That's +17 points of R@10 over zero-shot e5 (about 0.435), and it now beats BM25 alone. Fine-tuning teaches the encoder how review language ("fits my condo bathroom") maps onto product spec language.
   - Scores on train[0:16000] are inflated by training (R@10 is 0.6698 over all 20k), so only the held-out numbers are reported.
 - **LambdaMART:** validation R@10 0.6580 on train[19000:], +6.6 points over fine-tuned dense alone and +15 over BM25. Early stopping chose 74 trees.
+- **Kaggle:** fine-tuned dense 0.62886, LTR (final) 0.70198, +11 points over the BM25+dense hybrid (0.59160). The ~2-4 point gap above local validation is consistent with earlier runs.
 - **Top features by gain:** ft_rel (fine-tuned cosine relative to the best candidate), rrf, bm25_rank, bm25_rel, ft_rank, bm25, store_in_reviews, ft_min_review, zs_min_review, title_cover.
   - Dense and lexical signals are complementary, and the brand name appearing in the reviews is a useful exact-match cue.
