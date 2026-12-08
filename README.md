@@ -8,6 +8,10 @@ Each test instance gives five reviews of one product. The pipeline ranks the 10 
 data/            # put the provided dataset here (not tracked by git)
 src/             # pipeline code
   utils.py       # seeding, data loading, Recall@10, submission writer
+  bm25.py        # stage 1: sparse-matrix BM25 retrieval (top-100 candidates)
+  tune_bm25.py   # grid search for BM25 settings
+docs/
+  experiments.md # log of every experiment and score
 llm_logs/        # every GPT-4o mini prompt and output (required for verification)
 outputs/         # generated predictions and intermediate files (not tracked)
 run.sh           # runs the whole pipeline
@@ -33,7 +37,15 @@ STUDENT_ID=<your_student_id> bash run.sh
 This writes `outputs/<student_id>_final.csv`, which matches the best Kaggle submission.
 All random seeds are fixed to 42 (`src/utils.py::set_seed`).
 
-<!-- TODO: list each pipeline step, its runtime, and the hardware used. -->
+### Pipeline steps
+
+| Step | Script | Hardware | Time | Output |
+|---|---|---|---|---|
+| 1. BM25 retrieval | `src/bm25.py` | CPU | ~1-2 min | `outputs/bm25_{train,test}_top100.npz`, `outputs/<id>_bm25.csv` |
+
+Each step can also be run on its own, e.g. `python src/bm25.py --eval-only` prints Recall@10 on the training set without writing a submission.
+
+<!-- TODO: add the dense retrieval and learning-to-rank steps. -->
 
 ## Large files
 

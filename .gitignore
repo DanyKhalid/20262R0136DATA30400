@@ -39,3 +39,6 @@ desktop.ini
 # Report template / LaTeX sources (report is submitted on LMS)
 Association_for_Computing_Machinery__ACM____Small_Standard_Format_Template/
 report/
+
+# Upload bundle for the AWS notebook
+*.zip

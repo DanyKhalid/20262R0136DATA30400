@@ -3,3 +3,5 @@ torch
 tqdm
 rank-bm25
 sentence-transformers
+scipy
+scikit-learn
