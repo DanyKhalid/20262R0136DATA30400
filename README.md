@@ -12,6 +12,8 @@ src/             # pipeline code
   tune_bm25.py   # grid search for BM25 settings
   dense.py       # stage 2: dense retrieval with a pretrained bi-encoder (e5-base-v2)
   hybrid.py      # stage 3: BM25 + dense fusion (weighted reciprocal rank fusion)
+  finetune_dense.py  # stage 4: contrastive fine-tuning of e5 with hard negatives
+  ltr.py         # stage 6: LightGBM LambdaMART reranker over the candidate union
 docs/
   experiments.md # log of every experiment and score
 llm_logs/        # every GPT-4o mini prompt and output (required for verification)
@@ -46,6 +48,12 @@ All random seeds are fixed to 42 (`src/utils.py::set_seed`).
 | 1. BM25 retrieval | `src/bm25.py` | CPU | ~1-2 min | `outputs/bm25_{train,test}_top100.npz`, `outputs/<id>_bm25.csv` |
 | 2. Dense retrieval | `src/dense.py` | GPU (NVIDIA L4, 24 GB) | ~10-15 min | `outputs/emb/*.npy`, `outputs/dense_e5-base-v2_mean_{train,test}_top100.npz` |
 | 3. Hybrid fusion | `src/hybrid.py` | CPU | ~1 min | `outputs/hybrid_*_{train,test}_top100.npz`, `outputs/<id>_hybrid_*.csv` |
+| 4. Fine-tune e5 | `src/finetune_dense.py` | GPU | ~10 min | `outputs/models/e5-base-v2-ft/` |
+| 5. Fine-tuned dense retrieval | `src/dense.py --model outputs/models/e5-base-v2-ft` | GPU | ~4 min | `outputs/dense_e5-base-v2-ft_mean_*` |
+| 6. LambdaMART reranker | `src/ltr.py` | CPU | ~5 min | `outputs/<id>_ltr.csv` |
+
+**Training data split** (fixed, so no stage is evaluated on data it was trained on):
+`train_gold[0:16000]` fine-tunes e5; `train_gold[16000:19000]` trains the reranker; `train_gold[19000:20000]` validates it. The reranker is then refit on `[16000:20000]` before predicting the test set.
 
 Pretrained model: `intfloat/e5-base-v2`. Its documented training data (CCPairs: Reddit, StackExchange, Wikipedia, S2ORC, Common Crawl, news; fine-tuning: MS-MARCO, NQ, NLI) contains no Amazon product data, as the honor code requires.
 

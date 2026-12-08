@@ -46,3 +46,14 @@ Amazon datasets appear in E5's paper only as MTEB *evaluation* tasks, not as tra
 - **Overfitting check:** R@10 is 0.5247 on the tuning slice (queries 0-2999) and 0.5389 on the held-out queries (3000-19999), so the tuned settings generalize.
 - **Kaggle (public leaderboard):** 0.55574, close to the train estimate (0.537), so local Recall@10 on train is a reliable proxy for the leaderboard.
 - **Candidate quality:** the gold item is in the BM25 top 100 for 85% of queries, which sets the ceiling for re-ranking BM25 candidates later.
+
+## Fine-tuning + learning-to-rank design (2026-12-09)
+
+- **Stage A, bi-encoder fine-tuning** (`src/finetune_dense.py`): e5-base-v2 trained on `train_gold[0:16000]`.
+  - Each instance's 5 reviews are encoded separately and mean-pooled, the same way as at inference.
+  - Loss: InfoNCE / softmax cross-entropy, a listwise learning-to-rank objective. Each instance's own product must beat the other products in the batch plus one hard negative sampled from the BM25 and zero-shot dense top 30. Products identical to the instance's own are masked out.
+  - Settings: temperature 0.05, learning rate 2e-5 with linear warmup and decay, batch of 32 instances, 2 epochs, bf16.
+- **Stage B, LambdaMART reranker** (`src/ltr.py`): LightGBM `lambdarank`.
+  - Candidates: the union of the top 50 from BM25, zero-shot dense and fine-tuned dense.
+  - 21 features: BM25 score, its relative score and rank; for both dense models, cosine, relative cosine, rank, and max/min per-review similarity; number of runs containing the candidate; RRF score; title-token coverage in the reviews; store name found in the reviews; product length; has description / has features.
+  - Trained on `train_gold[16000:19000]`, early-stopped on `[19000:20000]` (NDCG@10), then refit on `[16000:20000]`.

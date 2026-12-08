@@ -127,6 +127,11 @@ def main():
           f"Recall@{args.top_n} = {recall_at_k(gold, idx, args.top_n):.4f} | "
           f"model={args.model} query_mode={args.query_mode} doc_len={args.doc_len} "
           f"query_len={args.query_len}")
+    held = slice(16000, None)  # never used for fine-tuning (see finetune_dense.py)
+    if len(train) > 16000:
+        print(f"[held-out train[16000:] n={len(gold[held]):,}] Recall@10 = "
+              f"{recall_at_k(gold[held], idx[held], 10):.4f} | Recall@{args.top_n} = "
+              f"{recall_at_k(gold[held], idx[held], args.top_n):.4f}")
     if args.eval_only:
         return
     name = f"dense_{tag}_{args.query_mode}"
