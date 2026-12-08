@@ -10,6 +10,8 @@ src/             # pipeline code
   utils.py       # seeding, data loading, Recall@10, submission writer
   bm25.py        # stage 1: sparse-matrix BM25 retrieval (top-100 candidates)
   tune_bm25.py   # grid search for BM25 settings
+  dense.py       # stage 2: dense retrieval with a pretrained bi-encoder (e5-base-v2)
+  hybrid.py      # stage 3: BM25 + dense fusion (weighted reciprocal rank fusion)
 docs/
   experiments.md # log of every experiment and score
 llm_logs/        # every GPT-4o mini prompt and output (required for verification)
@@ -42,6 +44,10 @@ All random seeds are fixed to 42 (`src/utils.py::set_seed`).
 | Step | Script | Hardware | Time | Output |
 |---|---|---|---|---|
 | 1. BM25 retrieval | `src/bm25.py` | CPU | ~1-2 min | `outputs/bm25_{train,test}_top100.npz`, `outputs/<id>_bm25.csv` |
+| 2. Dense retrieval | `src/dense.py` | GPU (NVIDIA L4, 24 GB) | ~10-15 min | `outputs/emb/*.npy`, `outputs/dense_e5-base-v2_mean_{train,test}_top100.npz` |
+| 3. Hybrid fusion | `src/hybrid.py` | CPU | ~1 min | `outputs/hybrid_*_{train,test}_top100.npz`, `outputs/<id>_hybrid_*.csv` |
+
+Pretrained model: `intfloat/e5-base-v2`. Its documented training data (CCPairs: Reddit, StackExchange, Wikipedia, S2ORC, Common Crawl, news; fine-tuning: MS-MARCO, NQ, NLI) contains no Amazon product data, as the honor code requires.
 
 Each step can also be run on its own, e.g. `python src/bm25.py --eval-only` prints Recall@10 on the training set without writing a submission.
 

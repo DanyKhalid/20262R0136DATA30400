@@ -10,7 +10,10 @@ export OUTPUT_DIR="${OUTPUT_DIR:-outputs}"
 
 # Stage 1: BM25 retrieval (CPU, ~1-2 min). Writes top-100 candidates + outputs/${STUDENT_ID}_bm25.csv
 python src/bm25.py
-# python src/dense.py
+# Stage 2: dense retrieval with e5-base-v2 (GPU, ~10-15 min on an NVIDIA L4)
+python src/dense.py
+# Stage 3: hybrid BM25 + dense via weighted reciprocal rank fusion (CPU, ~1 min)
+python src/hybrid.py --dense dense_e5-base-v2_mean
 # python src/train_ranker.py
 # python src/predict.py
 
