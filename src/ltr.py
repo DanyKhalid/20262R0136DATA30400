@@ -199,9 +199,11 @@ def main():
     if args.limit:
         print("Limit set: skipping submission file")
         return
-    student_id = os.environ.get("STUDENT_ID", "studentID")
-    write_submission([x["query_id"] for x in test], [item_ids[t].tolist() for t in te_top],
-                     OUTPUT_DIR / f"{student_id}_ltr.csv", catalog_ids=item_ids)
+    student_id = os.environ.get("STUDENT_ID", "2024320348")
+    qids, ranked = [x["query_id"] for x in test], [item_ids[t].tolist() for t in te_top]
+    write_submission(qids, ranked, OUTPUT_DIR / f"{student_id}_ltr.csv", catalog_ids=item_ids)
+    # the final system: Kaggle requires the filename <studentID>_final.csv
+    write_submission(qids, ranked, OUTPUT_DIR / f"{student_id}_final.csv", catalog_ids=item_ids)
 
 
 if __name__ == "__main__":

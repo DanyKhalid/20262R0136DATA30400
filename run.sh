@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-export STUDENT_ID="${STUDENT_ID:-studentID}"
+export STUDENT_ID="${STUDENT_ID:-2024320348}"
 export DATA_DIR="${DATA_DIR:-data}"
 export OUTPUT_DIR="${OUTPUT_DIR:-outputs}"
 

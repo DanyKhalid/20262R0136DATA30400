@@ -72,7 +72,7 @@ def main():
     np.savez_compressed(OUTPUT_DIR / f"{name}_train_top{args.top_n}.npz", idx=fused_tr,
                         query_ids=np.array([x["query_id"] for x in train]))
     np.savez_compressed(OUTPUT_DIR / f"{name}_test_top{args.top_n}.npz", idx=fused_te, query_ids=qids)
-    student_id = os.environ.get("STUDENT_ID", "studentID")
+    student_id = os.environ.get("STUDENT_ID", "2024320348")
     write_submission(qids.tolist(), item_ids[fused_te[:, :TOP_K]].tolist(),
                      OUTPUT_DIR / f"{student_id}_{name}.csv", catalog_ids=item_ids)
 

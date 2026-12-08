@@ -35,10 +35,10 @@ requirements.txt
 ## Reproducing the final submission
 
 ```bash
-STUDENT_ID=<your_student_id> bash run.sh
+bash run.sh            # student ID defaults to 2024320348; override with STUDENT_ID=...
 ```
 
-This writes `outputs/<student_id>_final.csv`, which matches the best Kaggle submission.
+This writes `outputs/2024320348_final.csv`, which matches the best Kaggle submission.
 All random seeds are fixed to 42 (`src/utils.py::set_seed`).
 
 ### Pipeline steps

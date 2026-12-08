@@ -130,7 +130,7 @@ def main():
     qids = [x["query_id"] for x in test]
     np.savez_compressed(OUTPUT_DIR / f"bm25_test_top{args.top_n}.npz", idx=idx, scores=val,
                         query_ids=np.array(qids))
-    student_id = os.environ.get("STUDENT_ID", "studentID")
+    student_id = os.environ.get("STUDENT_ID", "2024320348")
     write_submission(qids, item_ids[idx[:, :TOP_K]].tolist(),
                      OUTPUT_DIR / f"{student_id}_bm25.csv", catalog_ids=item_ids)
     print(f"Done in {time.time() - t0:.0f}s")
