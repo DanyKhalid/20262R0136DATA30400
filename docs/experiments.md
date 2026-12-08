@@ -8,6 +8,17 @@ Local Recall@10 is measured on `train_gold.json` (the gold item is known). The K
 |---|---|---|---|---|---|
 | 1 | BM25, default parameters | k1=1.2, b=0.75, title x3, store x1, log query TF | 0.4160 (first 3k) | 0.7710 | – |
 | 2 | BM25, tuned | k1=5.0, b=1.0, title x4, store x2, log query TF | **0.5368** (all 20k) | 0.8534 | **0.55574** |
+| 3 | Dense, e5-base-v2 (zero-shot) | mean of 5 per-review embeddings, doc 256 tok, review 128 tok | 0.4348 | 0.7986 | 0.45885 |
+| 4 | Hybrid BM25 + dense (weighted RRF) | k=60, BM25 weight 0.7 (tuned on train) | **0.5705** | 0.8616 | **0.59160** |
+
+## Dense and hybrid details (2026-12-09, AWS ml.g6.2xlarge, NVIDIA L4)
+
+- **Zero-shot dense alone is weaker than BM25** (0.435 vs 0.537). The reviews talk about experience ("works great", "my kids love it"), while the product text is a spec sheet. Exact tokens like brand names, model numbers and sizes are what BM25 matches, and a general-purpose encoder blurs them.
+- **The two complement each other:** fusion beats both (0.5705, +3.4 points over BM25), so dense finds some products BM25 misses.
+- **Fusion weight sweep** (BM25 weight, then R@10 / R@100):
+  0.0: 0.4348 / 0.7986 · 0.3: 0.5270 / 0.8293 · 0.5: 0.5623 / **0.8739** · 0.6: 0.5674 / 0.8720 · **0.7: 0.5705** / 0.8616 · 0.8: 0.5665 / 0.8534 · 1.0: 0.5368 / 0.8534
+- **Candidates for re-ranking:** w = 0.5 gives the best top-100 coverage (87.4%), so it's the better candidate generator for a re-ranker, while w = 0.7 gives the best top-10.
+- **Timing on the L4:** encoding the 50k products took 82 s, and the 100k train reviews and 99k test reviews took about 60 s each.
 
 ## Pretrained model check (honor code: no Amazon product data)
 
