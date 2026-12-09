@@ -50,12 +50,15 @@ All random seeds are fixed to 42 (`src/utils.py::set_seed`).
 | 3. Hybrid fusion | `src/hybrid.py` | CPU | ~1 min | `outputs/hybrid_*_{train,test}_top100.npz`, `outputs/<id>_hybrid_*.csv` |
 | 4. Fine-tune e5 | `src/finetune_dense.py` | GPU | ~10 min | `outputs/models/e5-base-v2-ft/` |
 | 5. Fine-tuned dense retrieval | `src/dense.py --model outputs/models/e5-base-v2-ft` | GPU | ~4 min | `outputs/dense_e5-base-v2-ft_mean_*` |
-| 6. LambdaMART reranker | `src/ltr.py` | CPU | ~5 min | `outputs/<id>_ltr.csv` |
+| 6. LambdaMART reranker (base models) | `src/ltr.py --name ltr_base` | CPU | ~5 min | `outputs/<id>_ltr_base.csv` |
+| 7. Fine-tune e5-large | `src/finetune_dense.py --model intfloat/e5-large-v2 ...` | GPU | ~60 min | `outputs/models/e5-large-v2-ft/` |
+| 8. Fine-tuned e5-large retrieval | `src/dense.py --model outputs/models/e5-large-v2-ft` | GPU | ~10 min | `outputs/dense_e5-large-v2-ft_mean_*` |
+| 9. LambdaMART reranker (all models, **final**) | `src/ltr.py --dense e5-base-v2 e5-base-v2-ft e5-large-v2-ft --final` | CPU | ~8 min | `outputs/<id>_final.csv` |
 
 **Training data split** (fixed, so no stage is evaluated on data it was trained on):
 `train_gold[0:16000]` fine-tunes e5; `train_gold[16000:19000]` trains the reranker; `train_gold[19000:20000]` validates it. The reranker is then refit on `[16000:20000]` before predicting the test set.
 
-Pretrained model: `intfloat/e5-base-v2`. Its documented training data (CCPairs: Reddit, StackExchange, Wikipedia, S2ORC, Common Crawl, news; fine-tuning: MS-MARCO, NQ, NLI) contains no Amazon product data, as the honor code requires.
+Pretrained models: `intfloat/e5-base-v2` and `intfloat/e5-large-v2` (same training recipe and data). Its documented training data (CCPairs: Reddit, StackExchange, Wikipedia, S2ORC, Common Crawl, news; fine-tuning: MS-MARCO, NQ, NLI) contains no Amazon product data, as the honor code requires.
 
 Each step can also be run on its own, e.g. `python src/bm25.py --eval-only` prints Recall@10 on the training set without writing a submission.
 

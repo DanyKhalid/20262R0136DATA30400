@@ -30,7 +30,7 @@ Checked 2026-12-09 against the Hugging Face model cards and papers.
 
 | Model | Training data (documented) | Verdict |
 |---|---|---|
-| intfloat/e5-base-v2 | CCPairs: Reddit, StackExchange, Wikipedia, S2ORC, Common Crawl, news, SimpleWiki, GooAQ, WikiHow, Yahoo Answers. Fine-tuning: NLI, MS-MARCO, NQ (E5 paper, Sec. 3, 4.2, Table 9) | No Amazon data. **Used.** |
+| intfloat/e5-base-v2, e5-large-v2 | CCPairs: Reddit, StackExchange, Wikipedia, S2ORC, Common Crawl, news, SimpleWiki, GooAQ, WikiHow, Yahoo Answers. Fine-tuning: NLI, MS-MARCO, NQ (E5 paper, Sec. 3, 4.2, Table 9) | No Amazon data. **Used.** |
 | facebook/contriever-msmarco | Wikipedia + CCNet, fine-tuned on MS MARCO | No Amazon data. Possible alternative. |
 | BAAI/bge-base-en-v1.5 | English sources not listed in the card or paper | Unclear. **Not used.** |
 | sentence-transformers/all-mpnet-base-v2 | Large mixture (Reddit, S2ORC, PAQ, ...). Base model pretraining undocumented | Not used, to be safe. |
@@ -71,3 +71,9 @@ Amazon datasets appear in E5's paper only as MTEB *evaluation* tasks, not as tra
 - **Kaggle:** fine-tuned dense 0.62886, LTR (final) 0.70198, +11 points over the BM25+dense hybrid (0.59160). The ~2-4 point gap above local validation is consistent with earlier runs.
 - **Top features by gain:** ft_rel (fine-tuned cosine relative to the best candidate), rrf, bm25_rank, bm25_rel, ft_rank, bm25, store_in_reviews, ft_min_review, zs_min_review, title_cover.
   - Dense and lexical signals are complementary, and the brand name appearing in the reviews is a useful exact-match cue.
+
+## e5-large fine-tuning (2026-12-09, in progress)
+
+- **Same recipe as e5-base**, with three changes: learning rate 1e-5 (lower for the larger model), gradient checkpointing to fit memory, and the model saved after every epoch.
+- **Honor code:** e5-large-v2 comes from the same E5 paper with the same training data (CCPairs plus MS-MARCO, NQ and NLI), so it has no Amazon data.
+- **LTR:** the reranker now takes any set of dense models (`--dense`). The final variant uses BM25 plus zero-shot e5-base, fine-tuned e5-base and fine-tuned e5-large, each contributing its own candidates and 5 features.

@@ -14,7 +14,9 @@ Data split (fixed, shared with ltr.py):
 
 Usage (GPU):
     python src/finetune_dense.py
-Output: OUTPUT_DIR/models/e5-base-v2-ft (SentenceTransformer format, loadable by dense.py)
+    python src/finetune_dense.py --model intfloat/e5-large-v2 --out-name e5-large-v2-ft         --lr 1e-5 --grad-checkpoint
+Output: OUTPUT_DIR/models/<out-name> (SentenceTransformer format, loadable by dense.py),
+saved after every epoch.
 """
 import argparse
 import math
@@ -64,6 +66,8 @@ def main():
     p.add_argument("--query-len", type=int, default=128)
     p.add_argument("--neg-depth", type=int, default=30, help="sample hard negatives from top-N")
     p.add_argument("--neg-runs", nargs="+", default=["bm25", "dense_e5-base-v2_mean"])
+    p.add_argument("--grad-checkpoint", action="store_true",
+                   help="trade compute for memory (recommended for large models)")
     p.add_argument("--limit", type=int, default=0, help="debug: use only the first N instances")
     args = p.parse_args()
     set_seed()
@@ -73,6 +77,8 @@ def main():
     device = "cuda" if torch.cuda.is_available() else "cpu"
     model = SentenceTransformer(args.model, device=device)
     model.max_seq_length = max(args.doc_len, args.query_len)
+    if args.grad_checkpoint:
+        model[0].auto_model.gradient_checkpointing_enable()
 
     catalog = load_json("catalog.json")
     docs = [product_text(c) for c in catalog]
@@ -99,6 +105,7 @@ def main():
         opt, lambda s: min(1.0, (s + 1) / warmup) * max(0.0, (total - s) / max(1, total - warmup)))
     use_amp = device == "cuda"
 
+    out = OUTPUT_DIR / "models" / (args.out_name + (f"_lim{args.limit}" if args.limit else ""))
     model.train()
     step, t0 = 0, time.time()
     for epoch in range(args.epochs):
@@ -131,11 +138,9 @@ def main():
                 print(f"epoch {epoch + 1} step {b + 1}/{steps_per_epoch} "
                       f"loss {running / (b + 1):.4f} lr {sched.get_last_lr()[0]:.2e} "
                       f"({time.time() - t0:.0f}s)", flush=True)
-
-    out = OUTPUT_DIR / "models" / (args.out_name + (f"_lim{args.limit}" if args.limit else ""))
+        model.save(str(out))  # checkpoint every epoch, so a notebook shutdown loses at most one
+        print(f"Saved epoch {epoch + 1} model to {out}", flush=True)
     model.eval()
-    model.save(str(out))
-    print(f"Saved fine-tuned model to {out}")
 
 
 if __name__ == "__main__":

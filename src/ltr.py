@@ -1,9 +1,10 @@
 """Learning-to-rank reranker (LightGBM LambdaMART) over the union of retrieval candidates.
 
-Candidates per instance: union of the top-K products from BM25, zero-shot dense (e5-base-v2),
-and fine-tuned dense (e5-base-v2-ft). Each (instance, product) pair gets features from
-lexical matching, both dense models (instance-level and per-review similarity), and
-product metadata. LambdaMART learns to order them (label 1 = gold product).
+Candidates per instance: union of the top-K products from BM25 and every dense model given
+with --dense (default: zero-shot e5-base-v2 and fine-tuned e5-base-v2-ft). Each
+(instance, product) pair gets features from lexical matching, every dense model
+(instance-level and per-review similarity), and product metadata. LambdaMART learns to
+order them (label 1 = gold product).
 
 Data split (shared with finetune_dense.py, so no feature comes from a model trained on the
 same instances):
@@ -11,7 +12,9 @@ same instances):
   train_gold[19000:20000]  LTR validation (early stopping, reported Recall@10)
 Then the model is refit on [16000:20000] with the chosen number of trees and applied to test.
 
-Usage: python src/ltr.py
+Usage:
+    python src/ltr.py                                   # base models only
+    python src/ltr.py --dense e5-base-v2 e5-base-v2-ft e5-large-v2-ft --name ltr_large --final
 """
 import argparse
 import os
@@ -25,14 +28,20 @@ from utils import OUTPUT_DIR, SEED, TOP_K, load_json, recall_at_k, set_seed, wri
 
 LTR_START, LTR_VAL = 16000, 19000
 
-FEATURES = [
-    "bm25", "bm25_rel", "bm25_rank",
-    "zs_cos", "zs_rel", "zs_rank", "zs_max_review", "zs_min_review",
-    "ft_cos", "ft_rel", "ft_rank", "ft_max_review", "ft_min_review",
-    "n_runs", "rrf",
-    "title_cover", "title_hits", "store_in_reviews",
-    "doc_len", "has_desc", "has_feat",
-]
+DENSE_FEATS = ["cos", "rel", "rank", "max_review", "min_review"]
+
+
+def feature_names(dense_tags):
+    names = ["bm25", "bm25_rel", "bm25_rank"]
+    for t in dense_tags:
+        safe = "".join(ch if ch.isalnum() else "_" for ch in t)  # LightGBM rejects JSON chars
+        names += [f"{safe}__{f}" for f in DENSE_FEATS]
+    return names + ["n_runs", "rrf", "title_cover", "title_hits", "store_in_reviews",
+                    "doc_len", "has_desc", "has_feat"]
+
+
+def dense_run(tag):
+    return f"dense_{tag}_mean"
 
 
 def load_run(name, split):
@@ -57,22 +66,22 @@ class FeatureBuilder:
         self.has_desc = np.array([bool(c.get("description")) for c in catalog], dtype=np.float32)
         self.has_feat = np.array([bool(c.get("features")) for c in catalog], dtype=np.float32)
         emb = OUTPUT_DIR / "emb"
-        self.zs_doc = np.load(emb / f"{args.zs_tag}_catalog_d256.npy").astype(np.float32)
-        self.ft_doc = np.load(emb / f"{args.ft_tag}_catalog_d256.npy").astype(np.float32)
+        self.docs = {t: np.load(emb / f"{t}_catalog_d256.npy").astype(np.float32)
+                     for t in args.dense}
 
     def build(self, instances, split, rows):
         """rows: indices into the split's instance list. Returns X, group sizes, candidate lists."""
         a = self.args
-        runs = {n: load_run(n, split) for n in ("bm25", a.zs_run, a.ft_run)}
+        run_names = ["bm25"] + [dense_run(t) for t in a.dense]
+        runs = [load_run(n, split) for n in run_names]
         emb = OUTPUT_DIR / "emb"
-        zs_rev = np.load(emb / f"{a.zs_tag}_{split}_mean_q128_reviews.npy", mmap_mode="r")
-        ft_rev = np.load(emb / f"{a.ft_tag}_{split}_mean_q128_reviews.npy", mmap_mode="r")
+        revs = [np.load(emb / f"{t}_{split}_mean_q128_reviews.npy", mmap_mode="r") for t in a.dense]
         q_bm25 = self.bm25.query_matrix([query_text(instances[i]) for i in rows], "log")
 
         X, groups, cands_all = [], [], []
         t0 = time.time()
         for k, i in enumerate(rows):
-            lists = [runs[n][i] for n in ("bm25", a.zs_run, a.ft_run)]
+            lists = [run[i] for run in runs]
             cands = list(dict.fromkeys(int(c) for run in lists for c in run[:a.depth]))
             c_arr = np.array(cands)
             ranks = []
@@ -81,14 +90,14 @@ class FeatureBuilder:
                 ranks.append(np.array([look.get(c, miss) for c in cands], dtype=np.float32))
             bm = (self.doc_rows[c_arr] @ q_bm25[k].T).toarray().ravel()
 
-            zr = np.asarray(zs_rev[i * 5:(i + 1) * 5], dtype=np.float32)
-            fr = np.asarray(ft_rev[i * 5:(i + 1) * 5], dtype=np.float32)
-            zq, fq = zr.mean(0), fr.mean(0)
-            zq /= np.linalg.norm(zq)
-            fq /= np.linalg.norm(fq)
-            zd, fd = self.zs_doc[c_arr], self.ft_doc[c_arr]
-            z_cos, f_cos = zd @ zq, fd @ fq
-            z_rev, f_rev = zd @ zr.T, fd @ fr.T  # (n_cands, 5)
+            dense_cols = []
+            for j, (t, rev) in enumerate(zip(a.dense, revs)):
+                r = np.asarray(rev[i * 5:(i + 1) * 5], dtype=np.float32)
+                q = r.mean(0)
+                q /= np.linalg.norm(q)
+                d = self.docs[t][c_arr]
+                cos, per_rev = d @ q, d @ r.T  # (n_cands,), (n_cands, 5)
+                dense_cols += [cos, cos - cos.max(), ranks[j + 1], per_rev.max(1), per_rev.min(1)]
 
             review_text = " ".join(r["text"] for r in instances[i]["reviews"]).lower()
             review_tokens = set(tokenize(review_text))
@@ -100,9 +109,7 @@ class FeatureBuilder:
             rrf = sum(1.0 / (60 + r) for r in ranks)
 
             X.append(np.column_stack([
-                bm, bm / max(bm.max(), 1e-6), ranks[0],
-                z_cos, z_cos - z_cos.max(), ranks[1], z_rev.max(1), z_rev.min(1),
-                f_cos, f_cos - f_cos.max(), ranks[2], f_rev.max(1), f_rev.min(1),
+                bm, bm / max(bm.max(), 1e-6), ranks[0], *dense_cols,
                 n_runs, rrf,
                 hits / t_len, hits, store_in,
                 np.log1p(self.doc_len[c_arr]), self.has_desc[c_arr], self.has_feat[c_arr],
@@ -131,10 +138,10 @@ def rank_with(model, X, groups, cands_all):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--zs-run", default="dense_e5-base-v2_mean")
-    p.add_argument("--ft-run", default="dense_e5-base-v2-ft_mean")
-    p.add_argument("--zs-tag", default="e5-base-v2")
-    p.add_argument("--ft-tag", default="e5-base-v2-ft")
+    p.add_argument("--dense", nargs="+", default=["e5-base-v2", "e5-base-v2-ft"],
+                   help="dense model tags (runs dense_<tag>_mean, embeddings emb/<tag>_*)")
+    p.add_argument("--name", default="ltr", help="submission file suffix")
+    p.add_argument("--final", action="store_true", help="also write <studentID>_final.csv")
     p.add_argument("--depth", type=int, default=50, help="top-K taken from each run")
     p.add_argument("--n-estimators", type=int, default=2000)
     p.add_argument("--learning-rate", type=float, default=0.05)
@@ -152,6 +159,7 @@ def main():
     train = load_json("train_gold.json")
     test = load_json("test_queries.json")
     fb = FeatureBuilder(catalog, args)
+    FEATURES = feature_names(args.dense)
 
     lim = args.limit or None
     tr_rows = list(range(LTR_START, LTR_VAL))[:lim]
@@ -181,10 +189,10 @@ def main():
     va_top = rank_with(model, X_va, g_va, c_va)
     va_gold = gold[va_rows]
     print(f"\n[validation train[{LTR_VAL}:] n={len(va_rows):,}] Recall@10:")
-    for name, run in [("bm25", "bm25"), ("zero-shot dense", args.zs_run), ("fine-tuned dense", args.ft_run)]:
-        idx = load_run(run, "train")[va_rows]
-        print(f"  {name:<18} {recall_at_k(va_gold, idx, 10):.4f}")
-    print(f"  {'LTR (LambdaMART)':<18} {recall_at_k(va_gold, va_top, 10):.4f}  (best_iter={best_iter})")
+    for name in ["bm25"] + [dense_run(t) for t in args.dense]:
+        idx = load_run(name, "train")[va_rows]
+        print(f"  {name:<28} {recall_at_k(va_gold, idx, 10):.4f}")
+    print(f"  {'LTR (LambdaMART)':<28} {recall_at_k(va_gold, va_top, 10):.4f}  (best_iter={best_iter})")
     imp = sorted(zip(FEATURES, model.booster_.feature_importance("gain")), key=lambda t: -t[1])
     print("Feature importance (gain): " + ", ".join(f"{n}={v:.0f}" for n, v in imp[:10]))
 
@@ -201,9 +209,9 @@ def main():
         return
     student_id = os.environ.get("STUDENT_ID", "2024320348")
     qids, ranked = [x["query_id"] for x in test], [item_ids[t].tolist() for t in te_top]
-    write_submission(qids, ranked, OUTPUT_DIR / f"{student_id}_ltr.csv", catalog_ids=item_ids)
-    # the final system: Kaggle requires the filename <studentID>_final.csv
-    write_submission(qids, ranked, OUTPUT_DIR / f"{student_id}_final.csv", catalog_ids=item_ids)
+    write_submission(qids, ranked, OUTPUT_DIR / f"{student_id}_{args.name}.csv", catalog_ids=item_ids)
+    if args.final:  # the chosen final system: Kaggle requires <studentID>_final.csv
+        write_submission(qids, ranked, OUTPUT_DIR / f"{student_id}_final.csv", catalog_ids=item_ids)
 
 
 if __name__ == "__main__":
