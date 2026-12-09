@@ -5,19 +5,19 @@ Each test instance gives five reviews of one product. The pipeline ranks the 10 
 ## Repository layout
 
 ```
-data/            # put the provided dataset here (not tracked by git)
+data/            # provided dataset here (not tracked by git)
 src/             # pipeline code
   utils.py       # seeding, data loading, Recall@10, submission writer
-  bm25.py        # stage 1: sparse-matrix BM25 retrieval (top-100 candidates)
+  bm25.py        # sparse-matrix BM25 retrieval
   tune_bm25.py   # grid search for BM25 settings
-  dense.py       # stage 2: dense retrieval with a pretrained bi-encoder (e5-base-v2)
-  hybrid.py      # stage 3: BM25 + dense fusion (weighted reciprocal rank fusion)
-  finetune_dense.py  # stage 4: contrastive fine-tuning of e5 with hard negatives
-  ltr.py         # stage 6: LightGBM LambdaMART reranker over the candidate union
+  dense.py       # dense retrieval with a pretrained bi-encoder (e5-base-v2)
+  hybrid.py      # BM25 + dense fusion 
+  finetune_dense.py  # contrastive fine-tuning of e5 
+  ltr.py         # LightGBM LambdaMART reranker over the candidate union
 docs/
   experiments.md # log of every experiment and score
-llm_logs/        # every GPT-4o mini prompt and output (required for verification)
-outputs/         # generated predictions and intermediate files (not tracked)
+llm_logs/        # every GPT-4o mini prompt and output 
+outputs/         # generated predictions and intermediate files 
 run.sh           # runs the whole pipeline
 requirements.txt
 ```
@@ -62,12 +62,12 @@ Pretrained models: `intfloat/e5-base-v2` and `intfloat/e5-large-v2` (same traini
 
 Each step can also be run on its own, e.g. `python src/bm25.py --eval-only` prints Recall@10 on the training set without writing a submission.
 
-<!-- TODO: add the dense retrieval and learning-to-rank steps. -->
+
 
 ## Large files
 
-<!-- TODO: if trained models or intermediate files are too large for GitHub, add the Google Drive link here and say where to put the files. -->
+
 
 ## LLM usage
 
-<!-- TODO: say whether GPT-4o mini was used, how many calls were made (1,000 at most), and where the logs are in llm_logs/. Review text is never sent to an external LLM. -->
+
