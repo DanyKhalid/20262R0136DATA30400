@@ -193,6 +193,8 @@ def main():
         idx = load_run(name, "train")[va_rows]
         print(f"  {name:<28} {recall_at_k(va_gold, idx, 10):.4f}")
     print(f"  {'LTR (LambdaMART)':<28} {recall_at_k(va_gold, va_top, 10):.4f}  (best_iter={best_iter})")
+    np.savez_compressed(OUTPUT_DIR / f"{args.name}_val_top10.npz", rows=np.array(va_rows),
+                        top=np.array(va_top), gold=va_gold)
     imp = sorted(zip(FEATURES, model.booster_.feature_importance("gain")), key=lambda t: -t[1])
     print("Feature importance (gain): " + ", ".join(f"{n}={v:.0f}" for n, v in imp[:10]))
 

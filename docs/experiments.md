@@ -11,8 +11,9 @@ Local Recall@10 is measured on `train_gold.json` (the gold item is known). The K
 | 3 | Dense, e5-base-v2 (zero-shot) | mean of 5 per-review embeddings, doc 256 tok, review 128 tok | 0.4348 | 0.7986 | 0.45885 |
 | 4 | Hybrid BM25 + dense (weighted RRF) | k=60, BM25 weight 0.7 (tuned on train) | **0.5705** | 0.8616 | **0.59160** |
 | 5 | Dense, e5-base-v2 **fine-tuned** | InfoNCE + hard negatives, trained on train[0:16000], 2 epochs | 0.6042 (held-out train[16000:]) | 0.9190 | 0.62886 |
+| 5b | Dense, e5-large-v2 **fine-tuned** | same recipe, lr 1e-5, grad checkpointing | 0.6677 (held-out train[16000:]) | 0.9397 | – |
 | 6 | LambdaMART reranker (base models) | candidates: top-50 union of runs 1, 3, 5; 21 features | 0.6580 (val train[19000:]) | – | 0.70198 |
-| 7 | **LambdaMART + fine-tuned e5-large** (final) | BM25 + zero-shot e5-base + fine-tuned e5-base + fine-tuned e5-large; 26 features | _to fill_ | – | **0.74347** |
+| 7 | **LambdaMART + fine-tuned e5-large** (final) | BM25 + zero-shot e5-base + fine-tuned e5-base + fine-tuned e5-large; 26 features | **0.7050** (val train[19000:]) | – | **0.74347** |
 
 Same 1,000 validation instances (train[19000:20000]), Recall@10: BM25 0.5070 · zero-shot dense 0.4290 · fine-tuned dense 0.5920 · **LTR 0.6580**.
 
@@ -80,4 +81,7 @@ Amazon datasets appear in E5's paper only as MTEB *evaluation* tasks, not as tra
 - **LTR:** the reranker now takes any set of dense models (`--dense`). The final variant uses BM25 plus zero-shot e5-base, fine-tuned e5-base and fine-tuned e5-large, each contributing its own candidates and 5 features.
 - **Run notes:** fine-tuning took about 30 min per epoch on the L4 (2 epochs, with gradient checkpointing). Retrieval and the reranker were run from a Jupyter terminal with `nohup`, after the notebook page froze.
 - **Kaggle:** 0.74347, +4.1 points over the base-only reranker (0.70198). This is now the final submission (`run.sh` stage 9 writes it as `<id>_final.csv`).
-- **Still to fill in from `large.log`:** e5-large held-out R@10, the LTR validation block and feature importances.
+- **Fine-tuned e5-large, held-out train[16000:]:** R@10 0.6677, R@100 0.9397 (fine-tuned e5-base: 0.6042 / 0.9190).
+- **LTR validation (train[19000:], n=1,000):** BM25 0.5070 · zero-shot e5-base 0.4290 · ft e5-base 0.5920 · ft e5-large 0.6730 · **LTR 0.7050** (31 trees). Candidates ~121 per instance, gold coverage 0.9580.
+- **Top features (gain):** e5_large_ft rel 98,680 · rrf 41,360 · bm25_rel 11,470 · e5_large_ft rank 10,372 · bm25_rank 6,812 · e5_base_ft rel 2,820 · e5_base cos 1,830 · store_in_reviews 1,786.
+- **Observation:** early stopping at 31 trees suggests the reranker is limited by its 3,000 training instances; the fine-tuned e5-large score dominates.
