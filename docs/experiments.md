@@ -11,7 +11,8 @@ Local Recall@10 is measured on `train_gold.json` (the gold item is known). The K
 | 3 | Dense, e5-base-v2 (zero-shot) | mean of 5 per-review embeddings, doc 256 tok, review 128 tok | 0.4348 | 0.7986 | 0.45885 |
 | 4 | Hybrid BM25 + dense (weighted RRF) | k=60, BM25 weight 0.7 (tuned on train) | **0.5705** | 0.8616 | **0.59160** |
 | 5 | Dense, e5-base-v2 **fine-tuned** | InfoNCE + hard negatives, trained on train[0:16000], 2 epochs | 0.6042 (held-out train[16000:]) | 0.9190 | 0.62886 |
-| 6 | **LambdaMART reranker** (final) | candidates: top-50 union of runs 1, 3, 5; 21 features | **0.6580** (val train[19000:]) | – | **0.70198** |
+| 6 | LambdaMART reranker (base models) | candidates: top-50 union of runs 1, 3, 5; 21 features | 0.6580 (val train[19000:]) | – | 0.70198 |
+| 7 | **LambdaMART + fine-tuned e5-large** (final) | BM25 + zero-shot e5-base + fine-tuned e5-base + fine-tuned e5-large; 26 features | _to fill_ | – | **0.74347** |
 
 Same 1,000 validation instances (train[19000:20000]), Recall@10: BM25 0.5070 · zero-shot dense 0.4290 · fine-tuned dense 0.5920 · **LTR 0.6580**.
 
@@ -72,8 +73,11 @@ Amazon datasets appear in E5's paper only as MTEB *evaluation* tasks, not as tra
 - **Top features by gain:** ft_rel (fine-tuned cosine relative to the best candidate), rrf, bm25_rank, bm25_rel, ft_rank, bm25, store_in_reviews, ft_min_review, zs_min_review, title_cover.
   - Dense and lexical signals are complementary, and the brand name appearing in the reviews is a useful exact-match cue.
 
-## e5-large fine-tuning (2026-12-09, in progress)
+## e5-large fine-tuning (2026-12-09)
 
 - **Same recipe as e5-base**, with three changes: learning rate 1e-5 (lower for the larger model), gradient checkpointing to fit memory, and the model saved after every epoch.
 - **Honor code:** e5-large-v2 comes from the same E5 paper with the same training data (CCPairs plus MS-MARCO, NQ and NLI), so it has no Amazon data.
 - **LTR:** the reranker now takes any set of dense models (`--dense`). The final variant uses BM25 plus zero-shot e5-base, fine-tuned e5-base and fine-tuned e5-large, each contributing its own candidates and 5 features.
+- **Run notes:** fine-tuning took about 30 min per epoch on the L4 (2 epochs, with gradient checkpointing). Retrieval and the reranker were run from a Jupyter terminal with `nohup`, after the notebook page froze.
+- **Kaggle:** 0.74347, +4.1 points over the base-only reranker (0.70198). This is now the final submission (`run.sh` stage 9 writes it as `<id>_final.csv`).
+- **Still to fill in from `large.log`:** e5-large held-out R@10, the LTR validation block and feature importances.
