@@ -1,23 +1,4 @@
-"""Fine-tune the e5 bi-encoder on train_gold.json with a listwise contrastive (InfoNCE) loss.
 
-For each training instance, the 5 reviews are encoded separately and mean-pooled into one
-instance embedding, exactly as at inference time (dense.py --query-mode mean). The instance
-must score its gold product above:
-  - the gold products of the other instances in the batch (in-batch negatives), and
-  - one hard negative per instance, sampled from the top BM25 / zero-shot dense candidates
-    (products that look similar but are wrong).
-The softmax cross-entropy over these candidates is a listwise learning-to-rank objective.
-
-Data split (fixed, shared with ltr.py):
-  train_gold[0:16000]      fine-tune the bi-encoder
-  train_gold[16000:20000]  never seen here; used to evaluate and to train the LTR reranker
-
-Usage (GPU):
-    python src/finetune_dense.py
-    python src/finetune_dense.py --model intfloat/e5-large-v2 --out-name e5-large-v2-ft         --lr 1e-5 --grad-checkpoint
-Output: OUTPUT_DIR/models/<out-name> (SentenceTransformer format, loadable by dense.py),
-saved after every epoch.
-"""
 import argparse
 import math
 import time
