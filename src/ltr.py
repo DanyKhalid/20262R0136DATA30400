@@ -1,21 +1,4 @@
-"""Learning-to-rank reranker (LightGBM LambdaMART) over the union of retrieval candidates.
 
-Candidates per instance: union of the top-K products from BM25 and every dense model given
-with --dense (default: zero-shot e5-base-v2 and fine-tuned e5-base-v2-ft). Each
-(instance, product) pair gets features from lexical matching, every dense model
-(instance-level and per-review similarity), and product metadata. LambdaMART learns to
-order them (label 1 = gold product).
-
-Data split (shared with finetune_dense.py, so no feature comes from a model trained on the
-same instances):
-  train_gold[16000:19000]  LTR training
-  train_gold[19000:20000]  LTR validation (early stopping, reported Recall@10)
-Then the model is refit on [16000:20000] with the chosen number of trees and applied to test.
-
-Usage:
-    python src/ltr.py                                   # base models only
-    python src/ltr.py --dense e5-base-v2 e5-base-v2-ft e5-large-v2-ft --name ltr_large --final
-"""
 import argparse
 import os
 import time
