@@ -1,22 +1,4 @@
-"""Dense retrieval with a pretrained bi-encoder (default: intfloat/e5-base-v2).
 
-The model was checked for the honor code: E5's documented training data (CCPairs: Reddit,
-StackExchange, Wikipedia, S2ORC, Common Crawl, news; fine-tuning on MS-MARCO, NQ, NLI)
-contains no Amazon product data.
-
-Products are encoded as "passage: title | store | features | description".
-Each instance's five reviews are encoded in one of two ways (--query-mode):
-  mean   - each review is encoded separately as "query: <review>", then the five
-           normalized embeddings are averaged (default)
-  concat - the five reviews are joined into one "query: ..." text (truncated at max length)
-
-Embeddings are cached in OUTPUT_DIR/emb/, so a rerun after a notebook shutdown skips
-whatever was already encoded.
-
-Usage (GPU strongly recommended):
-    python src/dense.py
-    python src/dense.py --model intfloat/e5-large-v2 --query-mode concat
-"""
 import argparse
 import os
 import time
