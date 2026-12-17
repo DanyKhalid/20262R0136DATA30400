@@ -16,7 +16,6 @@ src/             # pipeline code
   ltr.py         # LightGBM LambdaMART reranker over the candidate union
 docs/
   experiments.md # log of every experiment and score
-llm_logs/        # every GPT-4o mini prompt and output 
 outputs/         # generated predictions and intermediate files 
 run.sh           # runs the whole pipeline
 requirements.txt
@@ -62,12 +61,5 @@ Pretrained models: `intfloat/e5-base-v2` and `intfloat/e5-large-v2` (same traini
 
 Each step can also be run on its own, e.g. `python src/bm25.py --eval-only` prints Recall@10 on the training set without writing a submission.
 
-
-
-## Large files
-
-
-
-## LLM usage
 
 
