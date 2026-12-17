@@ -1,12 +1,4 @@
-"""Hybrid retrieval: fuse BM25 and dense top-N lists with weighted Reciprocal Rank Fusion.
 
-score(item) = w / (k + rank_bm25(item)) + (1 - w) / (k + rank_dense(item))
-An item missing from one list gets no contribution from that list.
-The weight w is tuned on train_gold.json, then applied to the test set. CPU only, runs in seconds.
-
-Usage:
-    python src/hybrid.py --dense dense_e5-base-v2_mean
-"""
 import argparse
 import os
 
