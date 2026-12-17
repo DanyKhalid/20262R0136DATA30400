@@ -1,8 +1,4 @@
-"""Grid search over BM25 settings on a slice of train_gold.json (Recall@10).
 
-Results are appended to outputs/bm25_tuning.csv for the report.
-Usage: python src/tune_bm25.py --eval-size 3000
-"""
 import argparse
 import csv
 import itertools
