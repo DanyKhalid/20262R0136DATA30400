@@ -1,18 +1,4 @@
-"""BM25 baseline: match the 5 concatenated reviews of each instance against product metadata.
 
-BM25 is implemented with sparse matrices (scipy) instead of rank-bm25: each query is a
-sparse term-count vector, and scoring a batch of queries is one sparse matrix product,
-which is orders of magnitude faster than looping in Python.
-
-Usage:
-    python src/bm25.py                 # evaluate on train, write test submission
-    python src/bm25.py --eval-only     # only report Recall@10 on train
-    python src/bm25.py --k1 5 --b 1.0 --title-weight 4
-
-Outputs (in OUTPUT_DIR):
-    bm25_{split}_top{N}.npz   top-N candidate indices and scores (reused by later stages)
-    {STUDENT_ID}_bm25.csv     Kaggle submission
-"""
 import argparse
 import os
 import re
