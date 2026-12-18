@@ -60,5 +60,18 @@ All random seeds are fixed to 42 (`src/utils.py::set_seed`).
 Pretrained models: `intfloat/e5-base-v2` and `intfloat/e5-large-v2` (same training recipe and data). 
 Each step can also be run on its own, e.g. `python src/bm25.py --eval-only` prints Recall@10 on the training set without writing a submission.
 
+## Using the trained models (skip training and ensure reproducibility)
 
+1. Download `ft_models.tar` (1.7 GB): https://drive.google.com/file/d/10XEoyrXXymRsiRz0meOxTyISBWYuRe1Z/view?usp=sharing
+2. Unpack it and run the remaining steps:
+   ```bash
+   tar -xf ft_models.tar -C outputs
+   python src/bm25.py
+   python src/dense.py
+   python src/dense.py --model outputs/models/e5-base-v2-ft
+   python src/dense.py --model outputs/models/e5-large-v2-ft --batch-size 128
+   python src/ltr.py --dense e5-base-v2 e5-base-v2-ft e5-large-v2-ft --name ltr_large --final
+   ```
+
+This writes `outputs/2024320348_final.csv`.
 
